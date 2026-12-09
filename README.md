@@ -2,7 +2,8 @@
 
 Progetto basato su **HolmesVAU**, esteso con pipeline per analizzare video lunghi e sequenze di video generati con AI.
 
-HolmesVAU produce descrizioni delle clip, successivamente elaborate da un secondo modello tramite Ollama per classificare le anomalie e ricostruirne l’evoluzione temporale.
+HolmesVAU produce descrizioni delle clip, successivamente elaborate da un secondo modello tramite Ollama per
+classificare le anomalie e ricostruirne l’evoluzione temporale.
 
 Sono disponibili una modalità two stage e una variante con valutazione delle singole clip.
 
@@ -18,13 +19,15 @@ Sono disponibili una modalità two stage e una variante con valutazione delle si
 
 ## Preparazione
 
-È necessario un ambiente Python con le dipendenze del progetto, PyTorch con supporto CUDA, Ollama e i modelli utilizzati.
+È necessario un ambiente Python con le dipendenze del progetto, PyTorch con supporto CUDA, Ollama e i modelli
+utilizzati.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-I pesi di [HolmesVAU-2B](https://huggingface.co/ppxin321/HolmesVAU-2B) devono essere disponibili in `ckpts/HolmesVAU-2B`.
+I pesi di [HolmesVAU-2B](https://huggingface.co/ppxin321/HolmesVAU-2B) devono essere disponibili in
+`ckpts/HolmesVAU-2B`.
 
 Prima dell’esecuzione, verificare negli script:
 
@@ -50,7 +53,8 @@ python runners/run_large_video_full_pipeline.py
 python runners/run_large_video_single_clip_full_pipeline.py
 ```
 
-Le sequenze AI sono definite dai file presenti in `sequenze AI/`. I video corrispondenti si trovano in `Video Generati AI/`.
+Le sequenze AI sono definite dai file presenti in `sequenze AI/`. I video corrispondenti si trovano in
+`Video Generati AI/`.
 
 I video lunghi e le relative annotazioni sono nella cartella `dataset classificato/`.
 
@@ -59,8 +63,7 @@ I video lunghi e le relative annotazioni sono nella cartella `dataset classifica
 Gli output principali vengono salvati in:
 
 - `composite_video_output/`: risultati delle sequenze AI.
-- `large_video_evaluation/`: valutazioni e metriche dei video lunghi.
-- File TXT nella cartella principale: report di inferenza dei video lunghi.
+- `large_video_evaluation/`: risultati dei video lunghi.
 
 Le cartelle di output, i checkpoint e i file temporanei sono esclusi dal versionamento tramite `.gitignore`.
 
