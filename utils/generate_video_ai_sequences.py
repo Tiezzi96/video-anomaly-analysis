@@ -1,16 +1,14 @@
-import random
 import os
+import random
 
-PROJECT_ROOT = os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__))
-)
+# Percorsi del progetto
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-SEQUENCES_DIR = os.path.join(
-    PROJECT_ROOT,
-    "sequenze AI"
-)
+SEQUENCES_DIR = os.path.join(PROJECT_ROOT, "sequenze AI")
 
 os.makedirs(SEQUENCES_DIR, exist_ok=True)
+
+# Elenco dei video AI disponibili
 video_ai_list = [
     "01-medico in camice attraversa sala di attesa di corsa.mp4",
     "02-persona sviene mentre aspetta in sala di attesa.mp4",
@@ -31,16 +29,15 @@ video_ai_list = [
     "21- Persona con bandiera.mp4",
     "21-bis-Persona con bandiera.mp4",
     "video 23.mp4",
-    "video 24.mp4"
+    "video 24.mp4",
 ]
-# genera sequenze random di lunghezza k con ripetizione
-video_ai_sequence = random.choices(video_ai_list,k=100)
+# Generazione casuale della sequenza con ripetizione
+video_ai_sequence = random.choices(video_ai_list, k=200)
+
 print(video_ai_sequence)
-# "x" impedisce che sequenze con lo stesso nome siano sovrascritte lanciando FileExistError
-# usa "w" se voui che file con lo stesso nome siano sovrascritti
+
+# Salvataggio della sequenza senza sovrascrivere file esistenti
 with open(
-    os.path.join(SEQUENCES_DIR, "video_ai_sequence_large.txt"),
-    "x",
-    encoding="utf-8"
+    os.path.join(SEQUENCES_DIR, "video_ai_sequence_large.txt"), "x", encoding="utf-8"
 ) as f:
     f.write("\n".join(video_ai_sequence))

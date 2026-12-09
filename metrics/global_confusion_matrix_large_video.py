@@ -1,34 +1,29 @@
 import os
 import json
+from pathlib import Path
 import matplotlib.pyplot as plt
 from sklearn.metrics import (
     confusion_matrix,
     ConfusionMatrixDisplay,
     accuracy_score,
-    mean_absolute_error
+    mean_absolute_error,
 )
 
-from pathlib import Path
-
-# ============================================================
-# CONFIGURAZIONE VIDEO LUNGHI DATASET
-# ============================================================
+# Configurazione
 PROMPT_MODEL = "qwen"
 PROMPT_STAGE1_ID = 12
 PROMPT_STAGE2_ID = 13
 EVALUATION_TYPE = "large_video_dataset"
 
+# Classi di pericolo
 VALID_DANGER_LEVELS = {0, 1, 2}
 
-# Gestisce anche la copia temporanea creata dal runner nella root.
+# Gestione dei percorsi per l'esecuzione diretta e tramite runner
 SCRIPT_DIR = Path(__file__).resolve().parent
 
-PROJECT_ROOT = (
-    SCRIPT_DIR.parent
-    if SCRIPT_DIR.name.lower() == "metrics"
-    else SCRIPT_DIR
-)
+PROJECT_ROOT = SCRIPT_DIR.parent if SCRIPT_DIR.name.lower() == "metrics" else SCRIPT_DIR
 
+# Percorsi dei risultati
 RESULTS_DIR = (
     PROJECT_ROOT
     / "large_video_evaluation"
@@ -36,47 +31,30 @@ RESULTS_DIR = (
     / f"prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}"
 )
 
-CM_DIR = (
-    RESULTS_DIR
-    / "confusion_matrices"
-)
+CM_DIR = RESULTS_DIR / "confusion_matrices"
+CM_DIR.mkdir(parents=True, exist_ok=True)
 
-CM_DIR.mkdir(
-    parents=True,
-    exist_ok=True
-)
+# Percorsi di output
+OUTPUT_PATH = CM_DIR / "global_confusion_matrix.png"
+NORMALIZED_OUTPUT_PATH = CM_DIR / "global_confusion_matrix_normalized.png"
+METRICS_PATH = CM_DIR / "global_confusion_matrix.json"
 
-OUTPUT_PATH = (
-    CM_DIR
-    / "global_confusion_matrix.png"
-)
-
-NORMALIZED_OUTPUT_PATH = (
-    CM_DIR
-    / "global_confusion_matrix_normalized.png"
-)
-
-METRICS_PATH = (
-    CM_DIR
-    / "global_confusion_matrix.json"
-)
-
+# Verifica dei file dei risultati
 if not RESULTS_DIR.is_dir():
     raise FileNotFoundError(f"Cartella risultati non trovata:\n{RESULTS_DIR}")
 
-comparison_files = sorted([
-    path.name
-    for path in RESULTS_DIR.iterdir()
-    if path.name.endswith("_comparison.json")
-])
+comparison_files = sorted(
+    [
+        path.name
+        for path in RESULTS_DIR.iterdir()
+        if path.name.endswith("_comparison.json")
+    ]
+)
 
 if not comparison_files:
     raise FileNotFoundError(f"Nessun comparison.json trovato in:\n{RESULTS_DIR}")
 
-# ============================================================
-# FINE CONFIGURAZIONE VIDEO LUNGHI DATASET
-# ============================================================
-
+# Caricamento delle ground truth e delle predizioni
 
 y_true_global = []
 y_pred_global = []
@@ -90,7 +68,7 @@ for filename in comparison_files:
 
     current_true = data.get("y_true", [])
     current_pred = data.get("y_pred", [])
-
+    # Validazione dei dati
     if not all(value in VALID_DANGER_LEVELS for value in current_true):
         raise ValueError(
             f"y_true contiene label non valide in {filename}: {current_true}"
@@ -106,56 +84,50 @@ for filename in comparison_files:
     if len(current_true) != len(current_pred):
         raise ValueError(f"y_true e y_pred hanno dimensioni diverse in:\n{filename}")
 
-    # test_id = str(data.get("video_id", filename))
-    # test_id = str(data.get("video", filename))
-
-    test_id = str(
-        data.get(
-            "video",
-            data.get("video_id", filename)
-        )
-    )
+    # Aggregazione dei risultati
+    test_id = str(data.get("video", data.get("video_id", filename)))
 
     test_ids.append(test_id)
     y_true_global.extend(current_true)
     y_pred_global.extend(current_pred)
-    test_details.append({
-        "test_id": test_id,
-        "comparison_file": filename,
-        "number_of_segments": len(current_true),
-        "y_true": current_true,
-        "y_pred": current_pred
-    })
+    test_details.append(
+        {
+            "test_id": test_id,
+            "comparison_file": filename,
+            "number_of_segments": len(current_true),
+            "y_true": current_true,
+            "y_pred": current_pred,
+        }
+    )
 
+# Calcolo delle metriche globali
 accuracy = accuracy_score(y_true_global, y_pred_global)
 mae = mean_absolute_error(y_true_global, y_pred_global)
 labels = [0, 1, 2]
 
 cm = confusion_matrix(y_true_global, y_pred_global, labels=labels)
 cm_normalized = confusion_matrix(
-    y_true_global,
-    y_pred_global,
-    labels=labels,
-    normalize="true"
+    y_true_global, y_pred_global, labels=labels, normalize="true"
 )
-print("=" * 70)
-print("GLOBAL CONFUSION MATRIX")
-print("=" * 70)
-print(f"\nPrompt model: {PROMPT_MODEL}")
-print(
-    f"Prompts: "
-    f"{PROMPT_STAGE1_ID} + {PROMPT_STAGE2_ID}"
-)
+# Riepilogo dei risultati
+
+print("\nGlobal confusion matrix")
+print(f"Prompt model: {PROMPT_MODEL}")
+print(f"Prompts: {PROMPT_STAGE1_ID} + {PROMPT_STAGE2_ID}")
 print(f"Test utilizzati: {len(test_ids)}")
 print(f"Segmenti totali: {len(y_true_global)}")
 print(f"Test IDs: {test_ids}")
+
 print(f"\ny_true globale = {y_true_global}")
 print(f"y_pred globale = {y_pred_global}")
+
 print(f"\nAccuracy globale: {accuracy:.4f} ({accuracy * 100:.2f}%)")
 print(f"Mean Absolute Error globale: {mae:.4f}")
+
 print("\nConfusion Matrix globale:")
 print(cm)
 
+# Preparazione delle metriche per l'esportazione
 metrics_data = {
     "prompt_model": PROMPT_MODEL,
     "prompt_stage1_id": PROMPT_STAGE1_ID,
@@ -172,17 +144,15 @@ metrics_data = {
     "labels": labels,
     "confusion_matrix": cm.tolist(),
     "confusion_matrix_normalized": cm_normalized.tolist(),
-    "tests": test_details
+    "tests": test_details,
 }
 
+# Salvataggio delle metriche
 with open(METRICS_PATH, "w", encoding="utf-8") as f:
     json.dump(metrics_data, f, indent=4, ensure_ascii=False)
 
-display_labels = [
-    "0 - NONE",
-    "1 - WARNING",
-    "2 - DANGER"
-]
+# Visualizzazione della confusion matrix globale
+display_labels = ["0 - NONE", "1 - WARNING", "2 - DANGER"]
 disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=display_labels)
 disp.plot(cmap="Oranges", values_format="d")
 plt.title(
@@ -191,58 +161,33 @@ plt.title(
     f"{PROMPT_STAGE1_ID}"
 )
 
-print("DEBUG OUTPUT_PATH:", repr(str(OUTPUT_PATH)))
-print("DEBUG EXISTS:", CM_DIR.exists())
-print("DEBUG IS_DIR:", CM_DIR.is_dir())
-print("DEBUG RESOLVED:", CM_DIR.resolve())
-
 plt.xticks(rotation=45)
 plt.tight_layout()
-plt.savefig(
-    str(OUTPUT_PATH),
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(str(OUTPUT_PATH), dpi=300, bbox_inches="tight")
 plt.show()
 plt.close()
 
-# ============================================================
-# CONFUSION MATRIX NORMALIZZATA
-# ============================================================
-
+# Visualizzazione della confusion matrix normalizzata
 disp_normalized = ConfusionMatrixDisplay(
-    confusion_matrix=cm_normalized,
-    display_labels=display_labels
+    confusion_matrix=cm_normalized, display_labels=display_labels
 )
 
-disp_normalized.plot(
-    cmap="Oranges",
-    values_format=".2f"
-)
+disp_normalized.plot(cmap="Oranges", values_format=".2f")
 
 plt.title(
     f"Normalized Global Clip-Level Danger Confusion Matrix\n"
     f"{PROMPT_MODEL.upper()} Prompt {PROMPT_STAGE1_ID}"
 )
 
-plt.xticks(
-    rotation=45
-)
+plt.xticks(rotation=45)
 
 plt.tight_layout()
 
-plt.savefig(
-    str(NORMALIZED_OUTPUT_PATH),
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(str(NORMALIZED_OUTPUT_PATH), dpi=300, bbox_inches="tight")
 
-print(
-    f"\nMatrice globale normalizzata salvata in:\n"
-    f"{NORMALIZED_OUTPUT_PATH}"
-)
-
+print(f"\nMatrice globale normalizzata salvata in:\n" f"{NORMALIZED_OUTPUT_PATH}")
 print(f"\nMatrice globale salvata in:\n{OUTPUT_PATH}")
 print(f"\nDati globali salvati in:\n{METRICS_PATH}")
+
 plt.show()
 plt.close()

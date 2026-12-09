@@ -26,10 +26,16 @@
 /composite_video_output/
 /large_video_evaluation/
 /manual_confusion_matrix/
+/large_sequence_output/
+/manual_confusion_matrix_nuova/
+/manual_confusion_matrix_nuova_2/
+/manual_confusion_matrix_nuova_3/
 
 # Clip temporanee
 /temporary_clips/
 /temporary_clips_large_videos/
+
+/large_sequence/
 
 # Ambiente locale e impostazioni PyCharm
 /.venv/
@@ -44,3 +50,5 @@ _runner_*.py
 
 # Archivi ZIP, anche nelle sottocartelle
 *.zip
+
+/runners/run_large_sequence_single_clip.py

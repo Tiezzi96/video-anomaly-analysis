@@ -2,7 +2,7 @@ import os
 import json
 import csv
 
-# Gestisce anche le copie temporanee create dai runner nella root.
+# Gestione dei percorsi per l'esecuzione diretta e tramite runner
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 PROJECT_ROOT = (
@@ -11,31 +11,26 @@ PROJECT_ROOT = (
     else SCRIPT_DIR
 )
 
+# Configurazione
 PROMPT_MODEL = "qwen"
 PROMPT_STAGE1_ID = 12
 PROMPT_STAGE2_ID = 13
 
+# Percorsi dei risultati
 RESULTS_DIR = os.path.join(
     PROJECT_ROOT,
     "large_video_evaluation",
     PROMPT_MODEL,
-    f"prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}"
+    f"prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}",
 )
 
-OUTPUT_CSV = os.path.join(
-    RESULTS_DIR,
-    "global_unique_misclassifications.csv"
-)
+OUTPUT_CSV = os.path.join(RESULTS_DIR, "global_unique_misclassifications.csv")
 
-OUTPUT_JSON = os.path.join(
-    RESULTS_DIR,
-    "global_unique_misclassifications.json"
-)
+OUTPUT_JSON = os.path.join(RESULTS_DIR, "global_unique_misclassifications.json")
 
+# Verifica dei file dei risultati
 if not os.path.isdir(RESULTS_DIR):
-    raise FileNotFoundError(
-        f"Cartella risultati non trovata:\n{RESULTS_DIR}"
-    )
+    raise FileNotFoundError(f"Cartella risultati non trovata:\n{RESULTS_DIR}")
 
 misclassification_files = sorted(
     filename
@@ -47,10 +42,10 @@ misclassification_files = sorted(
 
 if not misclassification_files:
     raise FileNotFoundError(
-        "Nessun file *_misclassifications.json trovato in:\n"
-        f"{RESULTS_DIR}"
+        "Nessun file *_misclassifications.json trovato in:\n" f"{RESULTS_DIR}"
     )
 
+# Caricamento delle classificazioni errate
 all_errors = []
 
 for filename in misclassification_files:
@@ -59,11 +54,7 @@ for filename in misclassification_files:
     with open(path, "r", encoding="utf-8-sig") as f:
         data = json.load(f)
 
-    errors = (
-        data.get("misclassifications")
-        if isinstance(data, dict)
-        else data
-    )
+    errors = data.get("misclassifications") if isinstance(data, dict) else data
 
     if not isinstance(errors, list):
         raise ValueError(
@@ -86,17 +77,12 @@ for filename in misclassification_files:
 
     all_errors.extend(errors)
 
-
+# Raggruppamento degli errori
 grouped_errors = {}
 
 for item in all_errors:
 
-    key = (
-        item["video"],
-        item["clip_index"],
-        item["ground_truth"],
-        item["predicted"]
-    )
+    key = (item["video"], item["clip_index"], item["ground_truth"], item["predicted"])
 
     if key not in grouped_errors:
         grouped_errors[key] = {
@@ -113,13 +99,12 @@ for item in all_errors:
             "occurrences": 0,
             "holmes_report": item.get("holmes_report"),
             "qwen_report": item.get("qwen_report"),
-            "ground_truth_description": item.get(
-                "ground_truth_description"
-            )
+            "ground_truth_description": item.get("ground_truth_description"),
         }
 
     grouped_errors[key]["occurrences"] += 1
 
+# Preparazione degli errori unici
 unique_errors = list(grouped_errors.values())
 
 
@@ -129,10 +114,11 @@ unique_errors.sort(
         item["video"],
         item["clip_index"],
         item["ground_truth"],
-        item["predicted"]
+        item["predicted"],
     )
 )
 
+# Esportazione CSV degli errori
 CSV_FIELDS = [
     "video",
     "clip_index",
@@ -147,70 +133,34 @@ CSV_FIELDS = [
     "occurrences",
     "holmes_report",
     "qwen_report",
-    "ground_truth_description"
+    "ground_truth_description",
 ]
 
-with open(
-    OUTPUT_CSV,
-    "w",
-    newline="",
-    encoding="utf-8-sig"
-) as f:
-    writer = csv.DictWriter(
-        f,
-        fieldnames=CSV_FIELDS,
-        extrasaction="ignore"
-    )
+with open(OUTPUT_CSV, "w", newline="", encoding="utf-8-sig") as f:
+    writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
     writer.writeheader()
     for item in unique_errors:
         writer.writerow(item)
 
+# Esportazione JSON degli errori
 output_data = {
     "prompt_model": PROMPT_MODEL,
     "prompt_stage1_id": PROMPT_STAGE1_ID,
     "prompt_stage2_id": PROMPT_STAGE2_ID,
-    "number_of_source_files": len(
-        misclassification_files
-    ),
-    "number_of_error_occurrences": len(
-        all_errors
-    ),
-    "number_of_unique_errors": len(
-        unique_errors
-    ),
-    "unique_errors": unique_errors
+    "number_of_source_files": len(misclassification_files),
+    "number_of_error_occurrences": len(all_errors),
+    "number_of_unique_errors": len(unique_errors),
+    "unique_errors": unique_errors,
 }
 
-with open(
-    OUTPUT_JSON,
-    "w",
-    encoding="utf-8"
-) as f:
-    json.dump(
-        output_data,
-        f,
-        indent=4,
-        ensure_ascii=False
-    )
+with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
+    json.dump(output_data, f, indent=4, ensure_ascii=False)
 
-print("=" * 80)
-print("GLOBAL UNIQUE MISCLASSIFICATIONS - LARGE VIDEO")
-print("=" * 80)
-print(
-    "File misclassifications letti:",
-    len(misclassification_files)
-)
-print(
-    "Occorrenze totali di errore:",
-    len(all_errors)
-)
-print(
-    "Errori unici:",
-    len(unique_errors)
-)
-print(
-    f"\nCSV globale salvato in:\n{OUTPUT_CSV}"
-)
-print(
-    f"\nJSON globale salvato in:\n{OUTPUT_JSON}"
-)
+# Riepilogo dei risultati
+
+print("\nAnalisi globale degli errori completata.")
+print(f"File analizzati: {len(misclassification_files)}")
+print(f"Occorrenze totali di errore: {len(all_errors)}")
+print(f"Errori unici: {len(unique_errors)}")
+print(f"CSV globale: {OUTPUT_CSV}")
+print(f"JSON globale: {OUTPUT_JSON}")

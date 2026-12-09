@@ -1,7 +1,7 @@
 import os
 import sys
 
-# Gestisce anche le copie temporanee create dal runner nella root.
+# Gestione dei percorsi per l'esecuzione diretta e tramite runner
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 PROJECT_ROOT = (
@@ -10,8 +10,7 @@ PROJECT_ROOT = (
     else SCRIPT_DIR
 )
 
-# Permette di trovare holmesvau e prompts anche avviando
-# direttamente lo script contenuto nel package.
+# Rende accessibili i moduli del progetto
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -24,53 +23,30 @@ import ollama
 from utils.prompts import get_prompt
 import gc
 
-
+# Configurazione
 OLLAMA_MODEL = "qwen3.5:9b"
-# OLLAMA_MODEL = "llama3.1:8b"
 TEMPERATURE = 0.0
-FFMPEG_PATH = r"C:\Users\Bernardo\ffmpeg\ffmpeg-8.1.2-essentials_build\bin\ffmpeg.exe"
+FFMPEG_PATH = os.environ.get("FFMPEG_PATH", "ffmpeg")
 
 PROMPT_MODEL = "qwen"
 PROMPT_STAGE1_ID = 12
 PROMPT_STAGE2_ID = 13
 
 device = torch.device("cuda:0")
-mllm_path = os.path.join(
-    PROJECT_ROOT, "ckpts", "HolmesVAU-2B"
-)
+mllm_path = os.path.join(PROJECT_ROOT, "ckpts", "HolmesVAU-2B")
 
-sampler_path = os.path.join(
-    PROJECT_ROOT, "holmesvau", "ATS", "anomaly_scorer.pth"
-)
+sampler_path = os.path.join(PROJECT_ROOT, "holmesvau", "ATS", "anomaly_scorer.pth")
 
-video_dir = os.path.join(
-    PROJECT_ROOT, "dataset classificato"
-)
+video_dir = os.path.join(PROJECT_ROOT, "dataset classificato")
 
-temporary_clips_dir = os.path.join(
-    PROJECT_ROOT, "temporary_clips_large_videos"
-)
+temporary_clips_dir = os.path.join(PROJECT_ROOT, "temporary_clips_large_videos")
 select_frames = 12
 dense_sample_freq = 16
 seconds_per_selected_frame = 2.0
 clip_duration = select_frames * seconds_per_selected_frame
 overlap_seconds = 4.0
 keep_temporary_clips = False
-'''
-holmes_prompt = (
-    "You are a professional video surveillance analysis software for company security. "
-    "Provide a concise security report by summarizing the video and describing any anomaly events observed in it. "
-    "Describe the scene, main subjects, actions, visible objects, movements, interactions, and important changes over time. "
-    "Focus on safety-relevant or unusual events, including dangerous objects, blocked access or exits,"
-    " fire or smoke, unusual people or animals, abnormal behavior, sudden environmental changes, people or objects in unexpected places,"
-    " and situations that may create risk for people or property. "
-    "If an anomaly event is visible, explain what happens, where it happens, who or what is involved, when it occurs,"
-    " and what visual evidence supports considering it anomalous. "
-    "If no safety-relevant anomaly is visible, briefly describe the visible scene and state that no relevant anomaly is observed. "
-    "Do not call the scene normal or mundane if any unusual or safety-relevant event is visible. "
-    "Do not repeat sentences."
-)
-'''
+
 holmes_prompt = (
     "You are a professional video surveillance analysis software for company security. "
     "Provide a detailed security report describing the full visible scene and any anomaly events observed in the video. "
@@ -150,25 +126,35 @@ def split_video(video_path, output_dir):
             FFMPEG_PATH,
             "-y",
             "-hide_banner",
-            "-loglevel", "error",
-            "-ss", str(start_time),
-            "-i", video_path,
-            "-t", str(current_duration),
+            "-loglevel",
+            "error",
+            "-ss",
+            str(start_time),
+            "-i",
+            video_path,
+            "-t",
+            str(current_duration),
             "-an",
-            "-c:v", "libx264",
-            "-preset", "fast",
-            "-crf", "18",
-            "-pix_fmt", "yuv420p",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
             clip_path,
         ]
         subprocess.run(command, check=True)
 
-        clips.append({
-            "clip_index": clip_index,
-            "path": clip_path,
-            "start_time": start_time,
-            "end_time": end_time,
-        })
+        clips.append(
+            {
+                "clip_index": clip_index,
+                "path": clip_path,
+                "start_time": start_time,
+                "end_time": end_time,
+            }
+        )
 
         if end_time >= duration:
             break
@@ -178,91 +164,9 @@ def split_video(video_path, output_dir):
 
     return clips
 
-'''
-def analyze_large_video_with_llm(clip_reports):
-    system_prompt = """
-You are the second-level language model in a video surveillance pipeline.
-
-The first model, Holmes-VAU, analyzed consecutive and partially overlapping
-clips of the same video.
-
-For each clip, you receive:
-- the global start time;
-- the global end time;
-- the Holmes-VAU textual report.
-
-Your tasks:
-- review Holmes-VAU's observations and judgment;
-- reconstruct the complete video timeline;
-- identify safety-relevant or contextual anomalies;
-- estimate the approximate global start and end time of each anomaly;
-- merge duplicate descriptions caused by overlapping clips.
-
-Rules:
-- Use only people, objects, actions, events, and locations explicitly described by Holmes-VAU.
-- Do not invent events or exact timestamps.
-- Do not automatically trust statements such as "normal", "ordinary", "common practice", or "no anomaly".
-- Evaluate the described observations independently.
-- Judge people, objects, animals, and actions according to the environment explicitly described by Holmes-VAU.
-- If an anomaly appears in one clip only, use that clip interval as its approximate time range.
-- If the same anomaly appears in consecutive overlapping clips, merge their intervals.
-- Always provide a final decision.
-
-Return exactly:
-Holmes judgment: CORRECT or INCORRECT
-Classification: NORMAL or ANOMALOUS
-Anomaly type: type or NONE
-Approximate start: seconds or NONE
-Approximate end: seconds or NONE
-Reason: one concise sentence
-""".strip()
-
-    reports_text = "\n\n".join(
-        (
-            f"CLIP {report['clip_index']}\n"
-            f"GLOBAL START: {report['start_time']:.2f} seconds\n"
-            f"GLOBAL END: {report['end_time']:.2f} seconds\n"
-            f"HOLMES-VAU REPORT: {report['prediction']}"
-        )
-        for report in clip_reports
-    )
-
-    user_prompt = f"""
-The following reports were produced by Holmes-VAU from consecutive clips of the same video:
-
-{reports_text}
-
-Review the complete timeline.
-
-If an anomaly is present:
-- identify the clip or clips in which it appears;
-- estimate its approximate global start and end time;
-- merge overlapping clips that describe the same event.
-
-Do not use the video filename as evidence.
-""".strip()
-
-    chat_args = {
-        "model": OLLAMA_MODEL,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "options": {"temperature": TEMPERATURE},
-        "keep_alive": "30m",
-    }
-
-    if OLLAMA_MODEL.startswith("qwen"):
-        chat_args["think"] = False
-
-    response = ollama.chat(**chat_args)
-    return response["message"].get("content", "").strip()
-'''
 
 def build_reports_text(clip_reports):
-    """
-    Costruisce il testo cronologico dei report Holmes-VAU.
-    """
+    """Organizza cronologicamente i report di Holmes-VAU."""
     return "\n\n".join(
         (
             f"CLIP {report['clip_index']}\n"
@@ -275,35 +179,16 @@ def build_reports_text(clip_reports):
 
 
 def run_second_llm(system_prompt, user_prompt, prompt_id, stage_name):
-    """
-    Esegue una singola chiamata al secondo LLM.
-    """
-
-    print("\n" + "=" * 70)
-    print(stage_name)
-    print("=" * 70)
-    print("Modello:", OLLAMA_MODEL)
-    print("Prompt model:", PROMPT_MODEL)
-    print("Prompt ID:", prompt_id)
-
+    """Esegue una chiamata al secondo LLM."""
+    print(f"\n{stage_name}")
     chat_args = {
         "model": OLLAMA_MODEL,
         "messages": [
-            {
-                "role": "system",
-                "content": system_prompt
-            },
-            {
-                "role": "user",
-                "content": user_prompt
-            }
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
         ],
-        "options": {
-            "temperature": TEMPERATURE,
-            "num_ctx": 8192,
-            "num_predict": 2048
-        },
-        "keep_alive": "30m"
+        "options": {"temperature": TEMPERATURE, "num_ctx": 8192, "num_predict": 2048},
+        "keep_alive": "30m",
     }
 
     if OLLAMA_MODEL.startswith("qwen"):
@@ -311,68 +196,59 @@ def run_second_llm(system_prompt, user_prompt, prompt_id, stage_name):
 
     response = ollama.chat(**chat_args)
 
-    content = response["message"].get(
-        "content",
-        ""
-    ).strip()
+    content = response["message"].get("content", "").strip()
 
     if not content:
         raise RuntimeError(
-            f"{stage_name}: il secondo modello ha restituito "
-            "una risposta vuota."
+            f"{stage_name}: il secondo modello ha restituito " "una risposta vuota."
         )
 
     return content
 
 
 def analyze_large_video_with_llm_two_stage(clip_reports):
-    """
-    Esegue due chiamate al secondo LLM:
-    1) Prompt 12: valutazione clip-level;
-    2) Prompt 13: ricostruzione temporale usando Holmes + output Prompt 12.
-    """
+    """Valuta le clip congiuntamente e ricostruisce la timeline del video."""
 
-    reports_text = build_reports_text(
-        clip_reports
-    )
+    reports_text = build_reports_text(clip_reports)
 
-    system_prompt_12, user_prompt_12 = get_prompt(
-        model=PROMPT_MODEL,
-        prompt_id=PROMPT_STAGE1_ID,
-        reports_text=reports_text
+    # Stage 1: valutazione congiunta delle clip
+    system_prompt_evaluation, user_prompt_evaluation = get_prompt(
+        model=PROMPT_MODEL, prompt_id=PROMPT_STAGE1_ID, reports_text=reports_text
     )
 
     clip_evaluations = run_second_llm(
-        system_prompt_12,
-        user_prompt_12,
+        system_prompt_evaluation,
+        user_prompt_evaluation,
         PROMPT_STAGE1_ID,
-        "SECONDO LLM - STAGE 1 - CLIP EVALUATION"
+        "SECONDO LLM - STAGE 1 - CLIP EVALUATION",
     )
 
-    system_prompt_13, user_prompt_13 = get_prompt(
+    # Stage 2: ricostruzione temporale
+    system_prompt_timeline, user_prompt_timeline = get_prompt(
         model=PROMPT_MODEL,
         prompt_id=PROMPT_STAGE2_ID,
         reports_text=reports_text,
-        clip_evaluations=clip_evaluations
+        clip_evaluations=clip_evaluations,
     )
 
     final_report = run_second_llm(
-        system_prompt_13,
-        user_prompt_13,
+        system_prompt_timeline,
+        user_prompt_timeline,
         PROMPT_STAGE2_ID,
-        "SECONDO LLM - STAGE 2 - TEMPORAL RECONSTRUCTION"
+        "SECONDO LLM - STAGE 2 - TEMPORAL RECONSTRUCTION",
     )
 
     return clip_evaluations, final_report
 
 
+# Caricamento di Holmes-VAU
 model, tokenizer, generation_config, sampler = load_model(
     mllm_path,
     sampler_path,
     device,
 )
 
-# aggiunto per ridurre la ripetizione e i loop all'interno di holmes report
+# Riduce le ripetizioni nei report generati
 generation_config["repetition_penalty"] = 1.1
 
 
@@ -384,16 +260,38 @@ video_files = [
 
 check_ffmpeg()
 
+processed = 0
+errors = 0
+
+# Percorsi dei risultati di inferenza
+
+OUTPUT_DIR = os.path.join(
+    PROJECT_ROOT,
+    "large_video_evaluation",
+    PROMPT_MODEL,
+    f"prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}",
+)
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
 with open(
-    os.path.join(PROJECT_ROOT, "results_large_videos_prompt_12_13.txt"),
+    os.path.join(
+        OUTPUT_DIR,
+        f"results_large_videos_prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}.txt",
+    ),
     "w",
     encoding="utf-8",
 ) as out, open(
-    os.path.join(PROJECT_ROOT, "holmes_reports_large_prompt_12_13.txt"),
+    os.path.join(
+        OUTPUT_DIR,
+        f"holmes_reports_large_prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}.txt",
+    ),
     "w",
     encoding="utf-8",
 ) as chat_out, open(
-    os.path.join(PROJECT_ROOT, "clip_evaluations_large_prompt_12_13.txt"),
+    os.path.join(
+        OUTPUT_DIR,
+        f"clip_evaluations_large_prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}.txt",
+    ),
     "w",
     encoding="utf-8",
 ) as clip_eval_out:
@@ -410,14 +308,8 @@ with open(
                 )
                 continue
 
-            print(f"\n=== LARGE VIDEO: {video_path} ===")
-            print("Total frames:", video_info["total_frames"])
-            print("FPS:", video_info["fps"])
+            print(f"\nVideo: {video_path}")
             print("Duration:", round(video_info["duration"], 2), "seconds")
-            print(
-                "Seconds represented by each selected frame:",
-                round(video_info["seconds_per_selected_frame"], 2),
-            )
 
             video_name = os.path.splitext(os.path.basename(video_path))[0]
             video_temp_dir = os.path.join(temporary_clips_dir, video_name)
@@ -457,16 +349,9 @@ with open(
                     "frame_indices": frame_indices,
                 }
                 clip_reports.append(clip_report)
-
-                print("HolmesVAU:", pred)
-
                 chat_out.write(f"CLIP {clip['clip_index']}\n")
-                chat_out.write(
-                    f"START: {clip['start_time']:.2f} seconds\n"
-                )
-                chat_out.write(
-                    f"END: {clip['end_time']:.2f} seconds\n"
-                )
+                chat_out.write(f"START: {clip['start_time']:.2f} seconds\n")
+                chat_out.write(f"END: {clip['end_time']:.2f} seconds\n")
                 chat_out.write("HOLMES-VAU REPORT:\n")
                 chat_out.write(pred.strip() + "\n\n")
 
@@ -480,66 +365,30 @@ with open(
                 out.write("\n" + "-" * 80 + "\n\n")
 
             chat_out.write("=" * 80 + "\n\n")
-            
-            clip_evaluations, final_report = (
-                analyze_large_video_with_llm_two_stage(
-                    clip_reports
-                )
+
+            clip_evaluations, final_report = analyze_large_video_with_llm_two_stage(
+                clip_reports
             )
 
-            print(
-                f"\n{OLLAMA_MODEL} STAGE 1 CLIP EVALUATIONS:"
-            )
-            print(clip_evaluations)
-
-            print(
-                f"\n{OLLAMA_MODEL} FINAL TIMELINE REPORT:"
-            )
-            print(final_report)
-
-            clip_eval_out.write(
-                f"VIDEO: {video_path}\n"
-            )
-            clip_eval_out.write(
-                f"MODEL: {OLLAMA_MODEL}\n"
-            )
-            clip_eval_out.write(
-                f"PROMPT STAGE 1 ID: {PROMPT_STAGE1_ID}\n"
-            )
-            clip_eval_out.write(
-                "CLIP EVALUATIONS:\n"
-            )
-            clip_eval_out.write(
-                clip_evaluations + "\n"
-            )
-            clip_eval_out.write(
-                "\n" + "=" * 80 + "\n\n"
-            )
+            clip_eval_out.write(f"VIDEO: {video_path}\n")
+            clip_eval_out.write(f"MODEL: {OLLAMA_MODEL}\n")
+            clip_eval_out.write(f"PROMPT STAGE 1 ID: {PROMPT_STAGE1_ID}\n")
+            clip_eval_out.write("CLIP EVALUATIONS:\n")
+            clip_eval_out.write(clip_evaluations + "\n")
+            clip_eval_out.write("\n" + "=" * 80 + "\n\n")
 
             out.write(f"VIDEO: {video_path}\n")
             out.write(f"MODEL: {OLLAMA_MODEL}\n")
-            out.write(
-                f"PROMPT STAGE 1 ID: "
-                f"{PROMPT_STAGE1_ID}\n"
-            )
-            out.write(
-                f"PROMPT STAGE 2 ID: "
-                f"{PROMPT_STAGE2_ID}\n"
-            )
-            out.write(
-                "STAGE 1 CLIP EVALUATIONS:\n"
-            )
-            out.write(
-                clip_evaluations + "\n\n"
-            )
-            out.write(
-                f"FINAL REPORT:\n{final_report}\n"
-            )
-            out.write(
-                "\n" + "=" * 80 + "\n\n"
-            )
+            out.write(f"PROMPT STAGE 1 ID: " f"{PROMPT_STAGE1_ID}\n")
+            out.write(f"PROMPT STAGE 2 ID: " f"{PROMPT_STAGE2_ID}\n")
+            out.write("STAGE 1 CLIP EVALUATIONS:\n")
+            out.write(clip_evaluations + "\n\n")
+            out.write(f"FINAL REPORT:\n{final_report}\n")
+            out.write("\n" + "=" * 80 + "\n\n")
+            processed += 1
 
         except Exception as error:
+            errors += 1
             print(f"Errore su {video_path}: {error}")
             out.write(f"VIDEO: {video_path}\n")
             out.write(f"ERRORE: {error}\n")
@@ -552,11 +401,21 @@ with open(
                 and not keep_temporary_clips
             ):
                 shutil.rmtree(video_temp_dir)
-                print("Clip temporanee eliminate.")
 
-del history
+# Rimozione della cronologia se inizializzata durante l'inferenza
+if "history" in globals():
+    del history
 
 gc.collect()
 
 if torch.cuda.is_available():
     torch.cuda.empty_cache()
+
+# Riepilogo dell'inferenza
+
+print("\nRiepilogo dell'inferenza")
+print(f"Video elaborati correttamente: {processed}")
+print(f"Errori: {errors}")
+
+if errors > 0:
+    raise RuntimeError(f"Inferenza fallita per {errors} video.")

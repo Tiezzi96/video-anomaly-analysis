@@ -5,51 +5,45 @@ import tempfile
 import subprocess
 from pathlib import Path
 
-# ============================================================
-# CONFIGURAZIONE
-# ============================================================
-
+# Configurazione
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Cambia questi nomi solo se nel tuo progetto i file hanno nomi diversi.
+# Percorsi degli script della pipeline
 INFERENCE_SCRIPT = (
-    BASE_DIR
-    / "inference"
-    / "inference_virtual_composite_sequences_two_stage.py"
+    BASE_DIR / "inference" / "inference_virtual_composite_sequences_two_stage.py"
 )
 
 EVALUATE_SCRIPT = (
-    BASE_DIR
-    / "evaluate"
-    / "evaluate_composite_two_stage_error_analysis.py"
+    BASE_DIR / "evaluate" / "evaluate_composite_two_stage_error_analysis.py"
 )
-ERROR_ANALYSIS_SCRIPT = (
-    BASE_DIR / "error_analysis" / "global_error_analysis_ai.py"
-)
-CONFUSION_SCRIPT = (
-    BASE_DIR / "metrics" / "confusion_matrix.py"
-)
-GLOBAL_CONFUSION_SCRIPT = (
-    BASE_DIR / "metrics" / "global_confusion_matrix.py"
-)
-GLOBAL_F1_SCRIPT = (
-    BASE_DIR / "metrics" / "global_clip_level_f1_score.py"
-)
-# Sequenze da 01 a 10
+ERROR_ANALYSIS_SCRIPT = BASE_DIR / "error_analysis" / "global_error_analysis_ai.py"
+CONFUSION_SCRIPT = BASE_DIR / "metrics" / "confusion_matrix.py"
+GLOBAL_CONFUSION_SCRIPT = BASE_DIR / "metrics" / "global_confusion_matrix.py"
+GLOBAL_F1_SCRIPT = BASE_DIR / "metrics" / "global_clip_level_f1_score.py"
+
+# Parametri condivisi dagli script della pipeline
+PROMPT_STAGE1_ID = 18
+PROMPT_STAGE2_ID = 11
+PROMPT_MODEL = "qwen"
+EVALUATION_TYPE = "sequences_video_ai"
+PIPELINE_MODE = "two_stage"
+PROMPT_FOLDER = f"prompt_{PROMPT_STAGE1_ID}_{PROMPT_STAGE2_ID}"
+
+# Sequenze da elaborare
 SEQUENCE_IDS = [f"{i:02d}" for i in range(1, 11)]
 
-# Se True, dopo la global confusion matrix esegue anche il calcolo F1 globale.
+# Abilita il calcolo del F1 score globale
 RUN_GLOBAL_F1 = True
 
-# Se True, al primo errore interrompe tutto.
+# Interrompe la pipeline al primo errore gestito
 STOP_ON_ERROR = True
 
 
-# ============================================================
-# FUNZIONI
-# ============================================================
+# Funzioni di supporto
+
 
 def check_scripts():
+    """Verifica la presenza degli script richiesti dalla pipeline."""
     scripts = [
         INFERENCE_SCRIPT,
         EVALUATE_SCRIPT,
@@ -64,19 +58,15 @@ def check_scripts():
     missing = [str(path) for path in scripts if not path.exists()]
 
     if missing:
-        raise FileNotFoundError(
-            "File mancanti:\n" + "\n".join(missing)
-        )
+        raise FileNotFoundError("File mancanti:\n" + "\n".join(missing))
 
 
-def replace_assignment(source, variable_name, value):
-    """
-    Sostituisce solo la prima assegnazione globale del tipo:
-        VARIABLE = "..."
-    senza modificare il file originale.
+def replace_string_assignment(source, variable_name, value):
+    """Sostituisce la prima assegnazione globale di una stringa
+    nel file sorgente destinato alla copia temporanea.
     """
     pattern = re.compile(
-        rf'^(?P<prefix>{re.escape(variable_name)}\s*=\s*)'
+        rf"^(?P<prefix>{re.escape(variable_name)}\s*=\s*)"
         rf'(?P<quote>["\'])(?P<value>.*?)(?P=quote)\s*$',
         re.MULTILINE,
     )
@@ -90,31 +80,103 @@ def replace_assignment(source, variable_name, value):
     )
 
     if count != 1:
-        raise RuntimeError(
-            f"Impossibile sostituire {variable_name} in questo script."
-        )
+        raise RuntimeError(f"Impossibile sostituire {variable_name} nello script.")
 
     return modified
 
 
-def run_modified_script(script_path, variable_name, value, label):
-    """
-    Legge uno script, cambia una variabile nella copia temporanea,
-    lo esegue e poi elimina automaticamente la copia.
-    """
-    print("\n" + "=" * 90)
-    print(label)
-    print(f"Script: {script_path.name}")
-    print(f"{variable_name} = {value}")
-    print("=" * 90, flush=True)
+def replace_int_assignment(source, variable_name, value):
+    """Sostituisce la prima assegnazione globale di un valore intero."""
+    pattern = re.compile(
+        rf"^(?P<prefix>{re.escape(variable_name)}\s*=\s*)" rf"\d+\s*$",
+        re.MULTILINE,
+    )
 
+    replacement = rf"\g<prefix>{value}"
+
+    modified, count = pattern.subn(
+        replacement,
+        source,
+        count=1,
+    )
+
+    if count != 1:
+        raise RuntimeError(f"Impossibile sostituire {variable_name} nello script.")
+
+    return modified
+
+
+def replace_all_int_assignments(source, variable_name, value):
+    """Sostituisce tutte le assegnazioni della variabile intera indicata."""
+    pattern = re.compile(
+        rf"^(?P<prefix>\s*{re.escape(variable_name)}\s*=\s*)" rf"\d+\s*$",
+        re.MULTILINE,
+    )
+
+    replacement = rf"\g<prefix>{value}"
+
+    modified, count = pattern.subn(
+        replacement,
+        source,
+    )
+
+    if count < 1:
+        raise RuntimeError(f"Impossibile sostituire {variable_name} nello script.")
+    return modified
+
+
+def run_modified_script(
+    script_path,
+    variable_name,
+    value,
+    label,
+    extra_replacements=None,
+    extra_int_replacements=None,
+    extra_all_int_replacements=None,
+):
+    """Esegue una copia temporanea dello script con i parametri richiesti
+    e la elimina al termine dell'esecuzione.
+    """
+    print(f"\n{label}")
+    print(f"Script: {script_path.name}")
+    print(f"{variable_name} = {value}", flush=True)
+
+    if extra_replacements:
+        for extra_variable, extra_value in extra_replacements.items():
+            print(f"{extra_variable} = {extra_value}", flush=True)
+
+    # Configurazione del file sorgente
     source = script_path.read_text(encoding="utf-8")
-    source = replace_assignment(
+
+    source = replace_string_assignment(
         source,
         variable_name,
         value,
     )
 
+    if extra_replacements:
+        for extra_variable, extra_value in extra_replacements.items():
+            source = replace_string_assignment(
+                source,
+                extra_variable,
+                extra_value,
+            )
+    if extra_int_replacements:
+        for extra_variable, extra_value in extra_int_replacements.items():
+            source = replace_int_assignment(
+                source,
+                extra_variable,
+                extra_value,
+            )
+    if extra_all_int_replacements:
+        for extra_variable, extra_value in extra_all_int_replacements.items():
+            source = replace_all_int_assignments(
+                source,
+                extra_variable,
+                extra_value,
+            )
+
+    # Creazione ed esecuzione della copia temporanea
     temp_path = None
 
     try:
@@ -126,13 +188,14 @@ def run_modified_script(script_path, variable_name, value, label):
             dir=BASE_DIR,
             delete=False,
         ) as tmp:
+
             tmp.write(source)
             temp_path = Path(tmp.name)
 
         env = os.environ.copy()
 
-        # Evita che plt.show() blocchi il runner.
-        # I grafici vengono comunque salvati su file dagli script.
+        # Evita che plt.show() blocchi la pipeline.
+        # I PNG vengono comunque salvati dagli script.
         env.setdefault("MPLBACKEND", "Agg")
 
         result = subprocess.run(
@@ -143,10 +206,9 @@ def run_modified_script(script_path, variable_name, value, label):
 
         if result.returncode != 0:
             raise RuntimeError(
-                f"{script_path.name} terminato con codice "
-                f"{result.returncode}"
+                f"{script_path.name} terminato con codice " f"{result.returncode}"
             )
-
+    # Rimozione della copia temporanea
     finally:
         if temp_path is not None:
             try:
@@ -156,10 +218,10 @@ def run_modified_script(script_path, variable_name, value, label):
 
 
 def run_normal_script(script_path, label):
-    print("\n" + "=" * 90)
-    print(label)
-    print(f"Script: {script_path.name}")
-    print("=" * 90, flush=True)
+    """Esegue uno script senza modificarne i parametri."""
+
+    print(f"\n{label}")
+    print(f"Script: {script_path.name}", flush=True)
 
     env = os.environ.copy()
     env.setdefault("MPLBACKEND", "Agg")
@@ -172,51 +234,38 @@ def run_normal_script(script_path, label):
 
     if result.returncode != 0:
         raise RuntimeError(
-            f"{script_path.name} terminato con codice "
-            f"{result.returncode}"
+            f"{script_path.name} terminato con codice " f"{result.returncode}"
         )
 
 
 def handle_error(sequence_id, stage, exc):
-    print("\n" + "!" * 90)
-    print(f"ERRORE | Sequenza {sequence_id} | Stage: {stage}")
-    print(exc)
-    print("!" * 90, flush=True)
+    """Gestisce gli errori secondo la configurazione della pipeline."""
+
+    print(f"\nErrore nella sequenza {sequence_id} - Fase: {stage}")
+    print(exc, flush=True)
 
     if STOP_ON_ERROR:
         raise exc
 
 
-# ============================================================
-# MAIN
-# ============================================================
+# Esecuzione della pipeline
+
 
 def main():
     check_scripts()
 
-    print("=" * 90)
-    print("PIPELINE 10 SEQUENZE - ESECUZIONE PER FASI")
-    print("=" * 90)
-    print("FASE 1: tutte le inference (01 -> 10)")
-    print("FASE 2: tutte le evaluate (01 -> 10)")
-    print("FASE 3: tutte le confusion matrix (01 -> 10)")
-    print("FASE 4: evaluate global error analysis")
-    print("FASE 5: global confusion matrix")
-    if RUN_GLOBAL_F1:
-        print("FASE 6: global clip-level F1 score")
-    print("=" * 90)
+    print("\nEsecuzione della pipeline per fasi")
+    print(f"Sequenze da elaborare: {len(SEQUENCE_IDS)}")
+    print(f"Prompt model: {PROMPT_MODEL}")
+    print(f"Prompts: {PROMPT_STAGE1_ID} + {PROMPT_STAGE2_ID}")
 
     completed_inference = []
     completed_evaluate = []
     completed_confusion = []
 
-    # ========================================================
-    # FASE 1 - TUTTE LE INFERENZE
-    # ========================================================
+    # Fase 1: inferenza delle sequenze
 
-    print("\n\n" + "#" * 90)
-    print("### FASE 1/6 - INFERENCE DI TUTTE LE SEQUENZE")
-    print("#" * 90, flush=True)
+    print("\nFase 1: inferenza delle sequenze", flush=True)
 
     for sequence_id in SEQUENCE_IDS:
         try:
@@ -225,6 +274,13 @@ def main():
                 "SEQUENCE_ID",
                 sequence_id,
                 f"[INFERENCE] Sequenza {sequence_id}",
+                extra_replacements={
+                    "PROMPT_MODEL": PROMPT_MODEL,
+                },
+                extra_int_replacements={
+                    "PROMPT_STAGE1_ID": PROMPT_STAGE1_ID,
+                    "PROMPT_STAGE2_ID": PROMPT_STAGE2_ID,
+                },
             )
             completed_inference.append(sequence_id)
 
@@ -235,21 +291,25 @@ def main():
     # la cui inferenza è terminata correttamente.
     sequences_for_evaluation = completed_inference[:]
 
-    # ========================================================
-    # FASE 2 - TUTTE LE EVALUATE
-    # ========================================================
+    # Fase 2: valutazione delle sequenze
 
-    print("\n\n" + "#" * 90)
-    print("### FASE 2/6 - EVALUATE DI TUTTE LE SEQUENZE")
-    print("#" * 90, flush=True)
+    print("\nFase 2: valutazione delle sequenze", flush=True)
 
     for sequence_id in sequences_for_evaluation:
         try:
             run_modified_script(
                 EVALUATE_SCRIPT,
-                "VIDEO_ID",
+                "SEQUENCE_ID",
                 sequence_id,
                 f"[EVALUATE] Sequenza {sequence_id}",
+                extra_replacements={
+                    "PROMPT_MODEL": PROMPT_MODEL,
+                    "PIPELINE_MODE": PIPELINE_MODE,
+                },
+                extra_all_int_replacements={
+                    "PROMPT_STAGE1_ID": PROMPT_STAGE1_ID,
+                    "PROMPT_STAGE2_ID": PROMPT_STAGE2_ID,
+                },
             )
             completed_evaluate.append(sequence_id)
 
@@ -260,32 +320,31 @@ def main():
     # solo per le evaluate completate correttamente.
     sequences_for_confusion = completed_evaluate[:]
 
+    # Fase 3: confusion matrix delle sequenze
 
-
-    # ========================================================
-    # FASE 3 - TUTTE LE CONFUSION MATRIX
-    # ========================================================
-
-    print("\n\n" + "#" * 90)
-    print("### FASE 3/6 - CONFUSION MATRIX DI TUTTE LE SEQUENZE")
-    print("#" * 90, flush=True)
+    print("\nFase 3: confusion matrix delle sequenze", flush=True)
 
     for sequence_id in sequences_for_confusion:
         try:
             run_modified_script(
                 CONFUSION_SCRIPT,
-                "VIDEO_ID",
+                "SEQUENCE_ID",
                 sequence_id,
                 f"[CONFUSION MATRIX] Sequenza {sequence_id}",
+                extra_replacements={
+                    "PROMPT_MODEL": PROMPT_MODEL,
+                },
+                extra_all_int_replacements={
+                    "PROMPT_STAGE1_ID": PROMPT_STAGE1_ID,
+                    "PROMPT_STAGE2_ID": PROMPT_STAGE2_ID,
+                },
             )
             completed_confusion.append(sequence_id)
 
         except Exception as exc:
             handle_error(sequence_id, "confusion_matrix", exc)
 
-    # ========================================================
-    # CONTROLLO PRIMA DELLE ANALISI GLOBALI
-    # ========================================================
+    # Verifica del completamento delle valutazioni
 
     if len(completed_evaluate) != len(SEQUENCE_IDS):
         missing = [
@@ -301,58 +360,65 @@ def main():
             f"Sequenze mancanti: {missing}"
         )
 
-    # ========================================================
-    # FASE 4 - ERROR GLOBAL ANALYSIS
-    # ========================================================
+    # Fase 4: analisi globale degli errori
 
-    print("\n\n" + "#" * 90)
-    print("### FASE 4/6 -  GLOBAL ERROR ANALYSIS")
-    print("#" * 90, flush=True)
+    print("\nFase 4: analisi globale degli errori", flush=True)
 
-    run_normal_script(
+    run_modified_script(
         ERROR_ANALYSIS_SCRIPT,
-        " GLOBAL ERROR ANALYSIS",
+        "PROMPT_MODEL",
+        PROMPT_MODEL,
+        "GLOBAL ERROR ANALYSIS",
+        extra_all_int_replacements={
+            "PROMPT_STAGE1_ID": PROMPT_STAGE1_ID,
+            "PROMPT_STAGE2_ID": PROMPT_STAGE2_ID,
+        },
     )
-    # ========================================================
-    # FASE 5 - GLOBAL CONFUSION MATRIX
-    # ========================================================
+    # Fase 5: confusion matrix globale
 
-    print("\n\n" + "#" * 90)
-    print("### FASE 5/6 - GLOBAL CONFUSION MATRIX")
-    print("#" * 90, flush=True)
+    print("\nFase 5: confusion matrix globale", flush=True)
 
-    run_normal_script(
+    run_modified_script(
         GLOBAL_CONFUSION_SCRIPT,
+        "PROMPT_MODEL",
+        PROMPT_MODEL,
         "GLOBAL CONFUSION MATRIX",
+        extra_all_int_replacements={
+            "PROMPT_STAGE1_ID": PROMPT_STAGE1_ID,
+            "PROMPT_STAGE2_ID": PROMPT_STAGE2_ID,
+        },
     )
 
-    # ========================================================
-    # FASE 6 - GLOBAL F1
-    # ========================================================
+    # Fase 6: calcolo del F1 score globale
 
     if RUN_GLOBAL_F1:
-        print("\n\n" + "#" * 90)
-        print("### FASE 6/6 - GLOBAL CLIP-LEVEL F1 SCORE")
-        print("#" * 90, flush=True)
+        print("\nFase 6: calcolo del F1 score globale", flush=True)
 
-        run_normal_script(
+        run_modified_script(
             GLOBAL_F1_SCRIPT,
+            "EVALUATION_TYPE",
+            EVALUATION_TYPE,
             "GLOBAL CLIP-LEVEL F1 SCORE",
+            extra_replacements={
+                "PROMPT_MODEL": PROMPT_MODEL,
+            },
+            extra_all_int_replacements={
+                "PROMPT_STAGE1_ID": PROMPT_STAGE1_ID,
+                "PROMPT_STAGE2_ID": PROMPT_STAGE2_ID,
+            },
         )
 
-    # ========================================================
-    # RIEPILOGO
-    # ========================================================
+    # Riepilogo dei risultati
 
-    print("\n" + "=" * 90)
-    print("PIPELINE COMPLETATA")
-    print("=" * 90)
-    print(f"Inference completate: {len(completed_inference)} / {len(SEQUENCE_IDS)}")
-    print(f"Evaluate completate:  {len(completed_evaluate)} / {len(SEQUENCE_IDS)}")
-    print(f"Confusion completate: {len(completed_confusion)} / {len(SEQUENCE_IDS)}")
-    print(f"Sequence inference: {completed_inference}")
-    print(f"Sequence evaluate:  {completed_evaluate}")
-    print(f"Sequence confusion: {completed_confusion}")
+    print("\nPipeline completata.")
+    print(f"Inferenze completate: {len(completed_inference)} / {len(SEQUENCE_IDS)}")
+    print(f"Valutazioni completate: {len(completed_evaluate)} / {len(SEQUENCE_IDS)}")
+    print(
+        f"Confusion matrix generate: {len(completed_confusion)} / {len(SEQUENCE_IDS)}"
+    )
+    print(f"Sequenze elaborate: {completed_inference}")
+    print(f"Sequenze valutate: {completed_evaluate}")
+    print(f"Sequenze con confusion matrix: {completed_confusion}")
 
 
 if __name__ == "__main__":

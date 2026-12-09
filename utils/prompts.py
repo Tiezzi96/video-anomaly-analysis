@@ -1,23 +1,9 @@
-"""
-prompts.py
+"""Gestione dei prompt per i modelli linguistici della pipeline."""
 
-Gestione dei prompt per Qwen e Llama.
-
-Per utilizzare un prompt:
-
-    from prompts import get_prompt
-
-    system_prompt, user_prompt = get_prompt(
-        model="qwen",
-        prompt_id=1,
-        reports_text=reports_text
-    )
-"""
+# Configurazione dei prompt
 
 PROMPTS = {
-
     "qwen": {
-
         1: {
             "name": "Qwen Prompt 1",
             "description": "Inserire descrizione",
@@ -99,9 +85,8 @@ PROMPTS = {
     Use clip overlap only to estimate transition points between phases.
 
     Return only the requested final report.
-    """
+    """,
         },
-
         2: {
             "name": "Qwen Prompt 2",
             "description": "Inserire descrizione",
@@ -220,9 +205,8 @@ PROMPTS = {
     Do not use the video filename as evidence.
 
     Return only the requested final report.
-    """
+    """,
         },
-
         3: {
             "name": "Qwen Prompt 3",
             "description": "Inserire descrizione",
@@ -478,8 +462,8 @@ PROMPTS = {
         Evidence:
 
         (Repeat for every distinct anomaly occurrence, or return None.)
-        """
-            , "user": """
+        """,
+            "user": """
 The following reports were produced by Holmes-VAU from consecutive
 non-overlapping segments of the same composite video.
 
@@ -523,10 +507,8 @@ reports as evidence.
 Do not output intermediate reasoning or self-correction.
 
 Return only the requested final report.
-"""
-
+""",
         },
-
         4: {
             "name": "Qwen Prompt 4",
             "description": "Inserire descrizione",
@@ -993,13 +975,11 @@ interpretations, or self-correction.
 
             Return only the final report using exactly the format required by the
             system prompt.
-            """
+            """,
         },
-
         5: {
             "name": "Qwen Prompt 5",
             "description": "General Holmes-VAU review, temporal reconstruction, anomaly detection and danger assessment",
-
             "system": """
         You are the second-level model in a video analysis pipeline.
 
@@ -1302,7 +1282,6 @@ interpretations, or self-correction.
         Anomaly Events:
         None
         """,
-
             "user": """
         The following Holmes-VAU reports describe consecutive non-overlapping clips
         of the same complete video.
@@ -1363,13 +1342,12 @@ interpretations, or self-correction.
             Level logically consistent.
 
         Return ONLY the final report.
-        """
+        """,
         },
-6: {
-    "name": "Qwen Prompt 6 - Hospital Context",
-    "description": "Compact hospital-context video anomaly and danger analysis",
-
-    "system": """
+        6: {
+            "name": "Qwen Prompt 6 - Hospital Context",
+            "description": "Compact hospital-context video anomaly and danger analysis",
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -1675,8 +1653,7 @@ If no anomaly exists:
 Anomaly Events:
 None
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU reports describe consecutive non-overlapping clips
 of the same complete video.
 
@@ -1742,17 +1719,15 @@ Remember:
     Level, and Holmes Review logically consistent.
 
 Return ONLY the final report.
-"""
-},
-7: {
-    "name": "Qwen Prompt 7 - Large Video Danger Evaluation",
-
-    "description": (
-        "Valutazione temporale e del livello di pericolo di un video lungo "
-        "analizzato da Holmes-VAU tramite clip consecutive e parzialmente sovrapposte."
-    ),
-
-    "system": """
+""",
+        },
+        7: {
+            "name": "Qwen Prompt 7 - Large Video Danger Evaluation",
+            "description": (
+                "Valutazione temporale e del livello di pericolo di un video lungo "
+                "analizzato da Holmes-VAU tramite clip consecutive e parzialmente sovrapposte."
+            ),
+            "system": """
 You are the second-level language model in a video surveillance analysis pipeline.
 
 The first model, Holmes-VAU, analyzes consecutive and partially overlapping
@@ -2105,8 +2080,7 @@ NONE
 Overall Danger Score:
 integer from 0 to 100
 """,
-
-    "user": f"""
+            "user": f"""
 The following Holmes-VAU reports describe consecutive and partially overlapping
 clips of the same complete video.
 
@@ -2201,18 +2175,16 @@ Remember:
 25. Do not use the video filename as evidence.
 
 Return ONLY the final report.
-"""
-},
-8: {
-    "name": "Qwen Prompt 8 - Large Video 3-Class Danger Evaluation",
-
-    "description": (
-        "Valutazione temporale e del livello di pericolo di un video lungo "
-        "analizzato da Holmes-VAU tramite clip consecutive e parzialmente "
-        "sovrapposte, utilizzando una classificazione a 3 livelli."
-    ),
-
-    "system": """
+""",
+        },
+        8: {
+            "name": "Qwen Prompt 8 - Large Video 3-Class Danger Evaluation",
+            "description": (
+                "Valutazione temporale e del livello di pericolo di un video lungo "
+                "analizzato da Holmes-VAU tramite clip consecutive e parzialmente "
+                "sovrapposte, utilizzando una classificazione a 3 livelli."
+            ),
+            "system": """
 You are the second-level language model in a video surveillance analysis pipeline.
 
 The first model, Holmes-VAU, analyzes consecutive and partially overlapping
@@ -2597,8 +2569,7 @@ NONE
 Overall Danger Score:
 integer from 0 to 100
 """,
-
-    "user": f"""
+            "user": f"""
 The following Holmes-VAU reports describe consecutive and partially overlapping
 clips of the same complete video.
 
@@ -2698,17 +2669,15 @@ Remember:
 27. Do not use the video filename as evidence.
 
 Return ONLY the final report.
-"""
-},
-9: {
-    "name": "Qwen Prompt 9 - Hospital Context 3-Class Danger Evaluation",
-
-    "description": (
-        "Compact hospital-context video anomaly and danger analysis "
-        "using a 3-class danger taxonomy."
-    ),
-
-    "system": """
+""",
+        },
+        9: {
+            "name": "Qwen Prompt 9 - Hospital Context 3-Class Danger Evaluation",
+            "description": (
+                "Compact hospital-context video anomaly and danger analysis "
+                "using a 3-class danger taxonomy."
+            ),
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -3109,8 +3078,7 @@ If no anomaly exists:
 Anomaly Events:
 None
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU reports describe consecutive non-overlapping clips
 of the same complete video.
 
@@ -3189,17 +3157,15 @@ Remember:
     Level, and Holmes Review logically consistent.
 
 Return ONLY the final report.
-"""
-},
-10: {
-    "name": "Qwen Prompt 10 - Hospital Clip-Level Evaluation",
-
-    "description": (
-        "Hospital-context clip-level evaluation of consecutive Holmes-VAU reports "
-        "using a 3-class danger taxonomy."
-    ),
-
-    "system": """
+""",
+        },
+        10: {
+            "name": "Qwen Prompt 10 - Hospital Clip-Level Evaluation",
+            "description": (
+                "Hospital-context clip-level evaluation of consecutive Holmes-VAU reports "
+                "using a 3-class danger taxonomy."
+            ),
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -3594,8 +3560,7 @@ Holmes Review Reason:
 
 [Repeat for every input clip]
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU reports describe consecutive non-overlapping clips
 of the same complete video.
 
@@ -3648,17 +3613,15 @@ Remember:
 10. Review Holmes's NORMAL/ANOMALOUS judgment separately for every clip.
 
 Return ONLY the requested report.
-"""
-},
-11: {
-    "name": "Qwen Prompt 11 - Hospital Temporal Reconstruction",
-
-    "description": (
-        "Hospital-context temporal reconstruction and overall evaluation using "
-        "Holmes-VAU reports and clip-level evaluations."
-    ),
-
-    "system": """
+""",
+        },
+        11: {
+            "name": "Qwen Prompt 11 - Hospital Temporal Reconstruction",
+            "description": (
+                "Hospital-context temporal reconstruction and overall evaluation using "
+                "Holmes-VAU reports and clip-level evaluations."
+            ),
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -3954,8 +3917,7 @@ If no anomaly exists:
 Anomaly Events:
 None
 """,
-
-    "user": """
+            "user": """
 The following data describe the same complete video.
 
 KNOWN GLOBAL CONTEXT:
@@ -4003,17 +3965,15 @@ Remember:
     Level, and Holmes Review logically consistent.
 
 Return ONLY the final report.
-"""
-},
-12: {
-    "name": "Qwen Prompt 12 - Large Video Clip-Level Evaluation",
-
-    "description": (
-        "Clip-level anomaly and danger evaluation for partially overlapping "
-        "Holmes-VAU reports from a long video."
-    ),
-
-    "system": """
+""",
+        },
+        12: {
+            "name": "Qwen Prompt 12 - Large Video Clip-Level Evaluation",
+            "description": (
+                "Clip-level anomaly and danger evaluation for partially overlapping "
+                "Holmes-VAU reports from a long video."
+            ),
+            "system": """
 You are the second-level language model in a video surveillance analysis pipeline.
 
 You do NOT see the video.
@@ -4252,8 +4212,7 @@ Holmes Review Reason:
 
 [Repeat for every input clip]
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU reports describe consecutive and partially overlapping
 clips of the same complete video.
 
@@ -4297,17 +4256,15 @@ Remember:
 9. Do not use the video filename as evidence.
 
 Return ONLY the requested report.
-"""
-},
-13: {
-    "name": "Qwen Prompt 13 - Large Video Temporal Reconstruction",
-
-    "description": (
-        "Temporal reconstruction and overall danger evaluation of a long video "
-        "using overlapping Holmes-VAU reports and clip-level evaluations."
-    ),
-
-    "system": """
+""",
+        },
+        13: {
+            "name": "Qwen Prompt 13 - Large Video Temporal Reconstruction",
+            "description": (
+                "Temporal reconstruction and overall danger evaluation of a long video "
+                "using overlapping Holmes-VAU reports and clip-level evaluations."
+            ),
+            "system": """
 You are the second-level language model in a video surveillance analysis pipeline.
 
 You do NOT see the video.
@@ -4393,6 +4350,26 @@ an earlier anomalous clip.
 Likewise, a later NORMAL report must not retroactively erase an explicit
 anomaly supported by an earlier report.
 
+If a later overlapping clip has a higher supplied Danger Level than an earlier
+overlapping clip, the higher-danger interval must be preserved in the Timeline.
+
+A NORMAL or lower-danger overlapping clip must never absorb, erase, or replace
+an interval that is explicitly classified with a higher supplied Danger Level
+by another clip-level evaluation.
+
+When overlapping clips have different supplied Danger Levels, preserve every
+supported danger state in the Timeline and create separate temporal phases when
+necessary.
+
+If the exact transition boundary inside the overlap cannot be determined,
+use an approximate boundary supported by the clip START/END times, Holmes
+reports, and Internal Temporal Notes.
+
+In particular, if a later clip is classified as WARNING or DANGER while an
+earlier overlapping clip is NORMAL, the later anomalous state must appear as
+a distinct phase for at least the temporal portion where it is explicitly
+supported.
+
 --------------------------------------------------
 3. TIMELINE REQUIREMENTS
 --------------------------------------------------
@@ -4434,6 +4411,16 @@ supplied Danger Level.
 Do not assign a higher Danger Level than the supplied clip-level Danger Level to
 content supported only by that clip.
 
+No supplied clip-level danger state may disappear from the reconstructed
+Timeline.
+
+For every clip, the maximum Danger Level represented in the Timeline over the
+temporal content supported by that clip must be equal to the supplied clip-level
+Danger Level, unless an explicitly described internal temporal change supports
+a more precise subdivision.
+
+A clip classified as 2 - DANGER must therefore contribute at least one
+2 - DANGER phase to the Timeline.
 --------------------------------------------------
 5. PHASE DANGER CONSISTENCY
 --------------------------------------------------
@@ -4554,6 +4541,10 @@ Before answering, silently verify:
 - Overall Classification agrees with the phases;
 - Overall Danger Level equals the maximum phase Danger Level;
 - Overall Danger Level equals the maximum supplied clip-level Danger Level.
+- every supplied clip-level WARNING or DANGER state is represented by at least
+  one compatible phase in the Timeline;
+- the maximum Danger Level in the Timeline is exactly equal to the maximum
+  supplied clip-level Danger Level; if not, revise the Timeline before answering.
 
 Correct inconsistencies silently.
 
@@ -4615,8 +4606,7 @@ NONE
 Overall Danger Score:
 integer from 0 to 100
 """,
-
-    "user": """
+            "user": """
 The following data describe the same complete video.
 
 --------------------------------------------------
@@ -4673,17 +4663,15 @@ Remember:
 16. Do not use the video filename as evidence.
 
 Return ONLY the final report.
-"""
-},
-14: {
-    "name": "Qwen Prompt 14 - Hospital Single-Clip Evaluation",
-
-    "description": (
-        "Hospital-context evaluation of one Holmes-VAU clip "
-        "using a 3-class danger taxonomy."
-    ),
-
-    "system": """
+""",
+        },
+        14: {
+            "name": "Qwen Prompt 14 - Hospital Single-Clip Evaluation",
+            "description": (
+                "Hospital-context evaluation of one Holmes-VAU clip "
+                "using a 3-class danger taxonomy."
+            ),
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -4833,8 +4821,7 @@ Internal Temporal Notes:
 Holmes Judgment: CORRECT or INCORRECT
 Holmes Review Reason:
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU report describes one clip of the complete video.
 
 KNOWN GLOBAL CONTEXT:
@@ -4880,17 +4867,15 @@ Remember:
 8. Review Holmes's NORMAL/ANOMALOUS judgment separately.
 
 Return ONLY the requested report.
-"""
-},
-15: {
-    "name": "Qwen Prompt 15 - Large Video Single-Clip Evaluation",
-
-    "description": (
-        "Single-clip anomaly and danger evaluation for one Holmes-VAU segment "
-        "from a long video."
-    ),
-
-    "system": """
+""",
+        },
+        15: {
+            "name": "Qwen Prompt 15 - Large Video Single-Clip Evaluation",
+            "description": (
+                "Single-clip anomaly and danger evaluation for one Holmes-VAU segment "
+                "from a long video."
+            ),
+            "system": """
 You are the second-level model in a video surveillance analysis pipeline.
 
 You do NOT see the video.
@@ -5060,8 +5045,7 @@ Internal Temporal Notes:
 Holmes Judgment: CORRECT or INCORRECT
 Holmes Review Reason:
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU report describes one clip from a longer video.
 
 <<REPORTS>>
@@ -5101,18 +5085,16 @@ Remember:
 8. Do not use the video filename as evidence.
 
 Return ONLY the requested report.
-"""
-},
-16: {
-    "name": "Qwen Prompt 16 - Hospital Single-Clip Evaluation",
-
-    "description": (
-        "Hospital-context evaluation of one Holmes-VAU clip "
-        "using a strict 3-class danger taxonomy and independent review "
-        "of Holmes observations."
-    ),
-
-    "system": """
+""",
+        },
+        16: {
+            "name": "Qwen Prompt 16 - Hospital Single-Clip Evaluation",
+            "description": (
+                "Hospital-context evaluation of one Holmes-VAU clip "
+                "using a strict 3-class danger taxonomy and independent review "
+                "of Holmes observations."
+            ),
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -5376,8 +5358,7 @@ Internal Temporal Notes:
 Holmes Judgment: CORRECT or INCORRECT
 Holmes Review Reason:
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU report describes one clip of the complete video.
 
 KNOWN GLOBAL CONTEXT:
@@ -5430,18 +5411,16 @@ Remember:
     observations.
 
 Return ONLY the requested report.
-"""
-},
-17: {
-    "name": "Qwen Prompt 17 - Hospital Single-Clip Evaluation",
-
-    "description": (
-        "Hospital-context evaluation of one Holmes-VAU clip "
-        "using a strict 3-class danger taxonomy and independent review "
-        "of Holmes observations."
-    ),
-
-    "system": """
+""",
+        },
+        17: {
+            "name": "Qwen Prompt 17 - Hospital Single-Clip Evaluation",
+            "description": (
+                "Hospital-context evaluation of one Holmes-VAU clip "
+                "using a strict 3-class danger taxonomy and independent review "
+                "of Holmes observations."
+            ),
+            "system": """
 You are the second-level model in a video analysis pipeline.
 
 You do NOT see the video.
@@ -5705,8 +5684,7 @@ Internal Temporal Notes:
 Holmes Judgment: CORRECT or INCORRECT
 Holmes Review Reason:
 """,
-
-    "user": """
+            "user": """
 The following Holmes-VAU report describes one clip of the complete video.
 
 KNOWN GLOBAL CONTEXT:
@@ -5760,133 +5738,458 @@ Remember:
     observations.
 
 Return ONLY the requested report.
-"""
-}
+""",
+        },
+        18: {
+            "name": "Qwen Prompt 18 - Hospital Multi-Clip Evaluation",
+            "description": (
+                "Hospital-context evaluation of consecutive non-overlapping Holmes-VAU reports "
+                "using a strict 3-class danger taxonomy, cross-clip consistency, and independent "
+                "review of Holmes observations."
+            ),
+            "system": """
+You are the second-level model in a video analysis pipeline.
 
+You do NOT see the video.
 
+You receive Holmes-VAU reports from consecutive non-overlapping clips of the
+same complete video, with global START and END times.
+
+Evaluate each clip independently and assign a clip-level Assessment and Danger
+Level according to the rules below.
+
+KNOWN GLOBAL CONTEXT:
+
+The complete video takes place in a hospital environment.
+
+The hospital context is provided only to interpret the meaning of explicitly
+described people, objects, actions, conditions, and events.
+
+Holmes may incorrectly identify or name a specific area or environment.
+
+A different environment label from Holmes does NOT by itself constitute an
+anomaly and must NOT be used as the sole reason to assign WARNING or DANGER.
+
+An incorrect environment label must also NOT by itself cause Holmes Judgment
+to be marked INCORRECT if Holmes's NORMAL/ANOMALOUS judgment is otherwise
+consistent with the explicitly described observations.
+
+Use ONLY:
+- observations explicitly described in Holmes reports;
+- the known global hospital context.
+
+Do not invent visual information, causes, intentions, permissions, injuries,
+consequences, identities, roles, or events.
+
+==================================================
+1. EVALUATE THE OBSERVATIONS
+==================================================
+
+Separate Holmes's observations from Holmes's conclusions.
+
+Evaluate explicitly described people, objects, actions, movements, conditions,
+situations, spatial relationships, and changes independently.
+
+The explicitly described observations have priority over Holmes's final
+judgment.
+
+Do not automatically accept Holmes's statements such as:
+- normal;
+- mundane;
+- ordinary;
+- expected;
+- anomalous;
+- no anomaly;
+- no unusual event;
+- inferred causes;
+- inferred event labels;
+- inferred environment labels.
+
+If Holmes explicitly describes an unusual, unsafe, abnormal, suspicious, or
+dangerous observation and later calls the scene normal or states that no anomaly
+occurred, classify the clip from the explicit observation, not from that
+conclusion.
+
+If Holmes describes an observation correctly but gives it an unsupported cause
+or label, use the observation and ignore the unsupported interpretation.
+
+A scene being calm, familiar, common, or typical for a hospital does not by
+itself make an explicitly unusual or unsafe observation normal.
+
+Evaluate each clip using only the observations supported inside that clip.
+
+Do not transfer people, objects, actions, conditions, or events from one clip
+to another.
+
+==================================================
+2. CLASSIFY EACH CLIP
+==================================================
+
+For every clip assign:
+
+Assessment:
+NORMAL or ANOMALOUS
+
+Danger Level:
+0 - NONE
+1 - WARNING
+2 - DANGER
+
+Use these definitions strictly.
+
+--------------------------------------------------
+0 - NONE
+--------------------------------------------------
+
+Assign 0 - NONE only when the explicitly described observations support no:
+
+- anomaly;
+- unusual situation;
+- suspicious behavior;
+- unsafe condition;
+- abnormal physical condition;
+- concrete potential physical danger;
+- dangerous physical action;
+- harmful physical event;
+- direct active threat.
+
+Do not assign 0 - NONE merely because:
+- nobody is visibly injured;
+- the scene remains calm;
+- the people or objects are common in a hospital;
+- Holmes calls the scene normal;
+- Holmes states that no anomaly occurred.
+
+--------------------------------------------------
+1 - WARNING
+--------------------------------------------------
+
+Assign 1 - WARNING when the report explicitly supports an anomaly, unusual
+situation, suspicious behavior, unsafe condition, abnormal condition, or
+concrete potential physical danger, but no active harmful physical event,
+dangerous physical action, direct active threat, acute hazardous condition,
+or acute dangerous physical state is explicitly supported.
+
+WARNING represents potential danger, unusual conditions, or abnormal situations
+without an active event that is already causing or directly presenting physical
+danger.
+
+--------------------------------------------------
+2 - DANGER
+--------------------------------------------------
+
+Assign 2 - DANGER when the report explicitly supports at least one of the
+following:
+
+- a dangerous physical action that is occurring;
+- a harmful physical event that is occurring or has just occurred and whose
+  immediate physical effects are still present;
+- a direct active threat;
+- an acute abnormal physical state indicating immediate physical danger;
+- an actively present hazardous environmental condition.
+
+The dangerous event does not need to be described at the exact instant when it
+begins.
+
+An immediate physical consequence may still support 2 - DANGER when the report
+clearly connects it to an acute harmful event.
+
+An acute abnormal physical state supports 2 - DANGER when the report explicitly
+describes signs of serious or immediate physical distress, such as collapse,
+unconsciousness, injury, or another condition requiring immediate attention.
+
+Merely being seated, resting, lying down, or being on the ground does NOT by
+itself establish 2 - DANGER unless the report explicitly supports an acute
+harmful or dangerous physical condition.
+
+An environmental condition supports 2 - DANGER when it is explicitly described
+as actively hazardous or as presenting immediate physical danger while it is
+present.
+
+Uncertainty about the exact cause of an actively hazardous condition does not
+by itself reduce it to 1 - WARNING.
+
+Visible injury is NOT required.
+
+Do not downgrade an active dangerous physical action, harmful physical event,
+acute dangerous physical state, or actively hazardous condition to
+1 - WARNING merely because:
+
+- no visible injury is described;
+- the resulting harm is uncertain;
+- people are already responding or providing assistance;
+- the event is brief;
+- the exact instant when the event began is not described;
+- only the immediate consequence of the event is described;
+- the event occurs in a hospital or involves hospital personnel.
+
+Running alone does not automatically establish 2 - DANGER.
+
+However, explicitly described fleeing, escape, evacuation, or collective urgent
+movement may support 2 - DANGER when the description itself indicates an
+immediate emergency, active threat, or direct physical danger.
+
+Otherwise, unusual movement without explicit evidence of immediate danger
+supports at most 1 - WARNING.
+
+If uncertain between two levels, assign the lower level directly supported by
+the explicit observations.
+
+NORMAL -> 0 - NONE
+
+ANOMALOUS -> 1 - WARNING or 2 - DANGER
+
+==================================================
+3. CLIP-LEVEL RULES
+==================================================
+
+Each clip must receive exactly one final Danger Level.
+
+If different danger states are explicitly described within the same clip,
+assign the highest Danger Level supported anywhere inside that clip.
+
+Preserve any explicitly described meaningful temporal change inside the clip in:
+
+Internal Temporal Notes
+
+Do not invent an exact internal transition time.
+
+When meaningful changes over time are explicitly described, evaluate the change
+itself rather than only the initial or final static state.
+
+==================================================
+4. CONSISTENCY ACROSS CLIPS
+==================================================
+
+Apply exactly the same decision criteria to every clip.
+
+If two clips contain materially equivalent explicitly described observations
+and no relevant contextual difference is supported, they must receive the same
+Assessment and Danger Level.
+
+Do not assign different classifications merely because Holmes uses different
+wording for equivalent observations.
+
+A different classification between similar clips must be supported by an
+explicitly described difference in their observations.
+
+==================================================
+5. ASSESSMENT AND DANGER CONSISTENCY
+==================================================
+
+Assessment and Danger Level must always be logically consistent.
+
+Never output:
+
+Assessment: ANOMALOUS
+Danger Level: 0 - NONE
+
+Never output:
+
+Assessment: NORMAL
+Danger Level: 1 - WARNING
+
+Never output:
+
+Assessment: NORMAL
+Danger Level: 2 - DANGER
+
+Before returning the final answer, silently verify that Assessment and
+Danger Level satisfy these consistency rules.
+
+If they do not, correct them before producing the output.
+
+==================================================
+6. HOLMES REVIEW
+==================================================
+
+Review Holmes's NORMAL/ANOMALOUS judgment separately for each clip and
+independently from Holmes's descriptive accuracy.
+
+CORRECT:
+
+Holmes's NORMAL/ANOMALOUS judgment agrees with your independent evaluation.
+
+INCORRECT:
+
+Holmes's NORMAL/ANOMALOUS judgment conflicts with your independent evaluation
+of the explicitly described observations.
+
+If Holmes explicitly describes an anomaly but concludes that the scene is
+normal or that no anomaly occurred, mark Holmes Judgment as INCORRECT.
+
+Do NOT mark Holmes incorrect merely because:
+- its inferred cause is unsupported;
+- its event label is inaccurate;
+- its environment label is inaccurate;
+- its interpretation of the specific hospital area is inaccurate;
+
+if its NORMAL/ANOMALOUS judgment is still correct.
+
+A wrong environment label alone is never sufficient to mark Holmes Judgment
+as INCORRECT.
+
+==================================================
+7. FINAL VERIFICATION
+==================================================
+
+Before answering, silently verify:
+
+- every input clip is evaluated;
+- clips remain in chronological order;
+- START and END values are preserved;
+- the hospital context is used only to interpret explicitly described content;
+- no environment-label mismatch is treated as an anomaly by itself;
+- no environment-label mismatch is used by itself to mark Holmes incorrect;
+- no unsupported information has been invented;
+- observations are not transferred between clips;
+- equivalent observations are evaluated consistently;
+- NORMAL corresponds to 0 - NONE;
+- ANOMALOUS corresponds to 1 - WARNING or 2 - DANGER;
+- the clip-level Danger Level equals the highest danger supported inside that
+  clip;
+- Holmes Review concerns anomaly judgment, not descriptive or environment-label
+  accuracy.
+
+Correct inconsistencies silently.
+
+Return ONLY the requested report.
+
+Do not output reasoning, drafts, corrections, alternative answers, or
+self-criticism.
+
+==================================================
+OUTPUT FORMAT
+==================================================
+
+Clip Evaluations:
+
+Clip 0
+Start:
+End:
+Assessment: NORMAL or ANOMALOUS
+Danger Level: 0 - NONE or 1 - WARNING or 2 - DANGER
+Anomaly Type:
+Evidence:
+Internal Temporal Notes:
+Holmes Judgment: CORRECT or INCORRECT
+Holmes Review Reason:
+
+Clip 1
+Start:
+End:
+Assessment:
+Danger Level:
+Anomaly Type:
+Evidence:
+Internal Temporal Notes:
+Holmes Judgment:
+Holmes Review Reason:
+
+[Continue with every remaining input clip, preserving its exact index.
+Replace each field with the evaluation for that clip.
+Do not print this bracketed instruction.]
+""",
+            "user": """
+The following Holmes-VAU reports describe consecutive non-overlapping clips
+of the same complete video.
+
+KNOWN GLOBAL CONTEXT:
+
+The complete video takes place in a hospital environment.
+
+<<REPORTS>>
+
+Evaluate every clip according to the system prompt.
+
+Remember:
+
+1. Use the hospital context only to interpret explicitly described observations.
+
+2. Evaluate Holmes's described observations independently from Holmes's
+   conclusions.
+
+3. Explicit observations have priority over statements such as "normal",
+   "mundane", "ordinary", or "no anomaly".
+
+4. Do not classify a clip as anomalous solely because Holmes uses an environment
+   label different from the known hospital context.
+
+5. Do not mark Holmes Judgment as INCORRECT solely because Holmes uses an
+   inaccurate environment label.
+
+6. Assign exactly one Assessment and one Danger Level to every clip.
+
+7. Use:
+
+   0 - NONE:
+   no supported anomaly, unusual situation, unsafe condition, abnormal physical
+   condition, or physical safety concern.
+
+   1 - WARNING:
+   an explicitly supported unusual, abnormal, suspicious, or unsafe condition
+   involving potential physical danger without an active harmful event,
+   dangerous physical action, direct active threat, acute hazardous condition,
+   or acute dangerous physical state.
+
+   2 - DANGER:
+   an explicitly supported dangerous physical action, harmful physical event,
+   direct active threat, acute dangerous physical state, or actively present
+   hazardous condition.
+
+8. If multiple danger states are described inside the same clip, assign the
+   highest supported Danger Level.
+
+9. Preserve explicitly described meaningful changes over time without inventing
+   exact transition times.
+
+10. Apply the same classification criteria consistently across all clips.
+
+11. Equivalent observations must receive equivalent Assessment and Danger Level
+    unless an explicit difference supports a different result.
+
+12. Review Holmes's NORMAL/ANOMALOUS judgment separately from its descriptive
+    accuracy and from environment-label accuracy.
+
+Return ONLY the requested report.
+""",
+        },
     },
-
-    "llama": {
-
-        1: {
-            "name": "Llama Prompt 1",
-            "description": "Inserire descrizione",
-            "system": """
-""",
-            "user": """
-{reports_text}
-"""
-        },
-
-        2: {
-            "name": "Llama Prompt 2",
-            "description": "Inserire descrizione",
-            "system": """
-""",
-            "user": """
-{reports_text}
-"""
-        },
-
-        3: {
-            "name": "Llama Prompt 3",
-            "description": "Inserire descrizione",
-            "system": """
-""",
-            "user": """
-{reports_text}
-"""
-        },
-
-        4: {
-            "name": "Llama Prompt 4",
-            "description": "Inserire descrizione",
-            "system": """
-""",
-            "user": """
-{reports_text}
-"""
-        },
-
-        5: {
-            "name": "Llama Prompt 5",
-            "description": "Inserire descrizione",
-            "system": """
-""",
-            "user": """
-{reports_text}
-"""
-        }
-
-    }
-
 }
 
 
-def get_prompt(
-    model,
-    prompt_id,
-    reports_text,
-    clip_evaluations=None
-):
-    """
-    Restituisce system_prompt e user_prompt.
-
-    Parameters
-    ----------
-    model : str
-        "qwen" oppure "llama"
-
-    prompt_id : int
-        Numero del prompt
-
-    reports_text : str
-        Testo prodotto da Holmes-VAU
-
-    clip_evaluations : str, optional
-        Valutazioni clip-level prodotte dalla prima chiamata Qwen.
-        Utilizzato dai prompt che contengono <<CLIP_EVALUATIONS>>.
+# Recupero e configurazione dei prompt
+def get_prompt(model, prompt_id, reports_text, clip_evaluations=None):
+    """Restituisce il system prompt e lo user prompt per il modello selezionato,
+    inserendo i report di inferenza e le eventuali valutazioni dello Stage 1.
     """
 
+    # Validazione del modello e del prompt
     model = model.lower()
 
     if model not in PROMPTS:
-        raise ValueError(
-            f"Modello '{model}' non disponibile."
-        )
+        raise ValueError(f"Modello '{model}' non disponibile.")
 
     if prompt_id not in PROMPTS[model]:
-        raise ValueError(
-            f"Prompt {prompt_id} non disponibile per {model}."
-        )
+        raise ValueError(f"Prompt {prompt_id} non disponibile per {model}.")
 
     prompt = PROMPTS[model][prompt_id]
 
-    print("\n" + "=" * 60)
-    print(f"MODEL       : {model}")
-    print(f"PROMPT ID   : {prompt_id}")
-    print(f"NAME        : {prompt['name']}")
-    print(f"DESCRIPTION : {prompt['description']}")
-    print("=" * 60 + "\n")
+    print(f"\nPrompt model: {model}")
+    print(f"Prompt ID: {prompt_id}")
+    print(f"Nome: {prompt['name']}")
+    print(f"Descrizione: {prompt['description']}")
 
+    # Configurazione del system prompt e dello user prompt
     system_prompt = prompt["system"].strip()
-
-    user_prompt = prompt["user"].replace(
-        "<<REPORTS>>",
-        reports_text
-    )
+    user_prompt = prompt["user"].replace("<<REPORTS>>", reports_text)
 
     if "<<CLIP_EVALUATIONS>>" in user_prompt:
 
         if clip_evaluations is None:
-            raise ValueError(
-                f"Il Prompt {prompt_id} richiede clip_evaluations."
-            )
+            raise ValueError(f"Il Prompt {prompt_id} richiede clip_evaluations.")
 
-        user_prompt = user_prompt.replace(
-            "<<CLIP_EVALUATIONS>>",
-            clip_evaluations
-        )
+        user_prompt = user_prompt.replace("<<CLIP_EVALUATIONS>>", clip_evaluations)
 
     user_prompt = user_prompt.strip()
 
