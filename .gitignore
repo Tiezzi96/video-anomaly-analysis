@@ -11,6 +11,7 @@
 !/requirements.txt
 !/inference.py
 !/inference.ipynb
+!/Analisi_e_classificazione_anomalie_video.pdf
 
 # Dataset, video e modelli
 /HIVAU-70k/

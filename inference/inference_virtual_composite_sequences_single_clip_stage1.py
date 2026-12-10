@@ -605,8 +605,8 @@ def analyze_temporal_stage(clip_reports, clip_evaluations):
         user_prompt_timeline,
         PROMPT_STAGE2_ID,
         "SECONDO LLM - STAGE 2 - TEMPORAL RECONSTRUCTION",
-        num_ctx=65536,
-        num_predict=16384,
+        num_ctx=131072,
+        num_predict=32768,
     )
 
 
@@ -725,13 +725,15 @@ for segment in segments:
 # Esportazione dei report Holmes-VAU
 export_holmes_reports(clip_reports)
 
-# Stage 2: ricostruzione temporale
+# Salvataggio delle valutazioni Stage 1
 clip_evaluations = combine_clip_evaluations(clip_evaluation_blocks)
-
-final_report = analyze_temporal_stage(clip_reports, clip_evaluations)
 
 with open(CLIP_EVALUATIONS_PATH, "w", encoding="utf-8") as out:
     out.write(clip_evaluations + "\n")
+
+# Stage 2: ricostruzione temporale
+final_report = analyze_temporal_stage(clip_reports, clip_evaluations)
+
 
 timeline_phases = extract_timeline_phases(final_report)
 
