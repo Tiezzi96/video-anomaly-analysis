@@ -233,7 +233,7 @@ EXPERIMENT_NAME = "ChatGPT"
 
 # Percorsi di output
 
-OUTPUT_DIR = os.path.join(PROJECT_ROOT, "manual_confusion_matrix_nuova_3")
+OUTPUT_DIR = os.path.join(PROJECT_ROOT, "manual_confusion_matrix")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 GLOBAL_CM_PATH = os.path.join(OUTPUT_DIR, "global_confusion_matrix.png")
